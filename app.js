@@ -540,7 +540,7 @@ function chaseHtml(s) {
   const pc = [...s.cards].reverse().find(c => thumbPk(s, c) || c.image);
   return `<div class="card chase">
     <div class="set-item" data-go="#/set/${esc(s.id)}">
-      <div class="thumb" style="width:64px;flex:none">${pc ? imgTag(s, pc, null, { pk: thumbPk(s, pc), alt: s.chasePlayer }) : `<div class="chase-ph">🏀</div>`}</div>
+      <div class="thumb" style="width:64px;flex:none">${pc ? imgTag(s, pc, null, { pk: thumbPk(s, pc), alt: s.chasePlayer }) : `<div class="chase-ph">${s.sport === 'Baseball' ? '⚾' : '🏀'}</div>`}</div>
       <div class="grow"><div class="small muted">${esc(s.sport)}${s.team ? ' · ' + esc(s.team) : ''}</div>
         <div class="ellipsis"><b>${esc(s.name)}</b></div>
         <div class="small muted">${cs.cards} card${cs.cards === 1 ? '' : 's'} owned${s.cards.length > cs.cards ? ` · ${s.cards.length} listed` : ''}</div>
@@ -562,8 +562,8 @@ function pinnedHtml(s) {
 }
 function renderHome() {
   setTitle('Card Checklist');
-  const feat = featuredCards(); const chases = sets.filter(s => s.chase); const pinned = sets.filter(s => s.pinned && !s.chase && !s.pinFirst);
-  const pinFirst = sets.filter(s => s.pinned && !s.chase && s.pinFirst); // e.g. Harper PSA 10 — right after Cycle Complete
+  const feat = featuredCards(); const chases = sets.filter(s => s.chase && !inHarperSection(s)); const pinned = sets.filter(s => s.pinned && !s.chase && !s.pinFirst);
+  const pinFirst = sets.filter(s => s.pinned && !s.chase && s.pinFirst && !inHarperSection(s)); // pinned sets shown right after Cycle Complete
   const featHtml = feat.length || chases.length || pinned.length ? `<div class="section-title">★ Featured chases</div>${feat.map(([s, c]) => {
     const vers = versionsFor(s, c); const n = vers.filter(v => own(s.id, c.id, v.id)).length;
     return `<div class="card set-item feat" data-go="#/set/${esc(s.id)}/card/${esc(c.id)}">
@@ -581,7 +581,9 @@ function renderHome() {
         <div class="small muted">${items.length ? `${items.length} parallel${items.length === 1 ? '' : 's'} owned · ${new Set(items.map(i => i.s.id)).size} set${new Set(items.map(i => i.s.id)).size === 1 ? '' : 's'}` : 'Empty — fills in as you mark parallels owned'}</div>
         ${vl ? `<div class="small value">💲 ${vl}</div>` : ''}</div>
       <span class="muted" style="font-size:22px">›</span></div>`; }).join('')}` : '';
-  const list = sets.filter(s => !s.chase && !s.hidden).map(s => { const st = stats(s); return `
+  const harperSets = sets.filter(inHarperSection);
+  const harperHtml = harperSets.length ? `<div class="section-title">Bryce Harper</div>${harperSets.map(s => s.id === HARPER_PSA10 ? pinnedHtml(s) : chaseHtml(s)).join('')}` : '';
+  const list = sets.filter(s => !s.chase && !s.hidden && !inHarperSection(s)).map(s => { const st = stats(s); return `
     <div class="card set-item" data-go="#/set/${esc(s.id)}">
       <div class="ring" style="--p:${pct(st.owned, st.combos)};width:64px;height:64px"><span style="width:50px;height:50px;font-size:14px">${Math.round(pct(st.owned, st.combos))}%</span></div>
       <div class="grow"><div class="ellipsis"><b>${esc(s.year)} ${esc(s.name)}</b></div>
@@ -604,7 +606,7 @@ function renderHome() {
         <div class="small muted">${!PRICES?.l ? 'Weekly listing snapshot loads when you’re online' : deals.length ? `Best: ${esc(deals[0].c.player.replace(/ \(.*/, ''))} ${esc(deals[0].v.id === BASE_ID ? 'Base' : deals[0].v.name)} −${Math.round(deals[0].off * 100)}% · ${dealPct()}%+ under market` : `None ${dealPct()}%+ under market this week`}</div>
         <div class="small muted">Weekly snapshot${PRICES?.listedAt ? ' · checked ' + esc(shortDay(PRICES.listedAt)) : ''}</div></div>
       <span class="muted" style="font-size:22px">›</span></div>` : '';
-  view.innerHTML = `${totals}${dealsCard}${featHtml}${folders}
+  view.innerHTML = `${totals}${dealsCard}${featHtml}${harperHtml}${folders}
     ${list ? `<div class="section-title">My sets</div>${list}` : `<div class="empty"><div style="font-size:48px">🃏</div><p>No sets yet. Import a checklist to get started.</p></div>`}
     <div class="section-title">Add a set</div>
     <div class="card"><div class="btn-row">
@@ -1135,8 +1137,15 @@ function openSettings() {
 /* ---------------- chase sets: add only the cards you own ---------------- */
 const CHASES = [
   { id: 'chase-vj-edgecomb', name: 'VJ Edgecombe Chase', chasePlayer: 'VJ Edgecombe', preload: () => vjPreload(), owned: ['2025-26-topps-chrome-253'] },
-  { id: 'chase-tyrese-maxey', name: 'Tyrese Maxey Chase', chasePlayer: 'Tyrese Maxey' }
+  { id: 'chase-tyrese-maxey', name: 'Tyrese Maxey Chase', chasePlayer: 'Tyrese Maxey' },
+  // Bryce Harper section: own-as-you-go list of any other Harper cards (same pattern as VJ / Maxey)
+  { id: 'chase-bryce-harper', name: 'Other Bryce Harper Cards', chasePlayer: 'Bryce Harper', sport: 'Baseball', team: 'Philadelphia Phillies' }
 ];
+// Bryce Harper section on the home screen: the 2012–2026 PSA 10 flagship chase (moved out of Featured chases; same set id,
+// so ownership, photos and prices are unchanged) followed by the own-as-you-go Harper list.
+const HARPER_PSA10 = 'harper-psa10-flagship';
+const HARPER_SECTION = [HARPER_PSA10, 'chase-bryce-harper'];
+const inHarperSection = s => HARPER_SECTION.includes(s.id);
 // Adds missing chase sets once. Never touches existing sets, ownership or photos; a chase set the user deleted is not re-added.
 // The one card the user owns (verified on Checklist Insider's 2025-26 Topps Chrome Basketball checklist: #253 VJ Edgecombe RC).
 function vjPreload() {
@@ -1264,7 +1273,7 @@ function ensureChases() {
     if (getSet(c.id)) { if (!prefs.chasesAdded.includes(c.id)) prefs.chasesAdded.push(c.id); continue; }
     if (prefs.chasesAdded.includes(c.id)) continue;
     const pre = c.preload ? c.preload() : { parallels: [], cards: [] };
-    const ns = normalizeSet({ ...c, chase: true, sport: 'Basketball', team: 'Philadelphia 76ers', brand: '', year: '', baseName: 'Base', ...pre,
+    const ns = normalizeSet({ ...c, chase: true, sport: c.sport || 'Basketball', team: c.team || 'Philadelphia 76ers', brand: '', year: '', baseName: 'Base', ...pre,
       notes: `Your own ${c.chasePlayer} cards. Add each card you own (any year/product) with a photo.` });
     sets.push(ns);
     for (const card of c.owned || []) if (!own(ns.id, card, BASE_ID)) setOwn(ns.id, card, BASE_ID, { q: 1 });
