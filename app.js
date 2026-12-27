@@ -133,7 +133,7 @@ function normalizeSet(raw) {
     if (c.noBase === true || /^(y|yes|true|1)$/i.test(String(c.noBase || ''))) card.noBase = true;
     if (c.featured === true || /^(y|yes|true|1)$/i.test(String(c.featured || ''))) card.featured = true;
     if (c.images && typeof c.images === 'object') card.images = c.images;
-    for (const k of ['notes', 'ref', 'players', 'year', 'product', 'series', 'sp', 'odds']) if (c[k]) card[k] = String(c[k]);
+    for (const k of ['notes', 'ref', 'players', 'year', 'product', 'series', 'sp', 'odds', 'q']) if (c[k]) card[k] = String(c[k]);
     s.cards.push(card);
   }
   return s;
@@ -229,6 +229,7 @@ function valueOf(sets_) {
 }
 const valueLine = r => r.priced ? `${money(r.v)}${r.unpriced ? ` <span class="muted">· ${r.unpriced} unpriced</span>` : ''}` : (r.unpriced ? `<span class="muted">no prices yet</span>` : '');
 function cardQuery(set, card, ver) {
+  if (card.q && (!ver || ver.id === BASE_ID)) return card.q; // exact search wording for a chase card
   const y = String(card.year || set.year || '').match(/(19|20)\d\d/)?.[0] || '';
   const prod = card.product || [set.brand, set.name.replace(/ — .*/, '').replace(/^Topps /, '')].filter(Boolean).join(' ');
   return [y, prod, (card.player || '').split(' / ')[0], card.number, ver && ver.id !== BASE_ID ? (ver.q || ver.name.replace(/\(.*?\)/g, '')) : ''].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
@@ -391,8 +392,14 @@ async function mergeExtra() {
     for (const it of ex.cards || []) {
       const s = getSet(it.set); const pc = it.card; if (!s || !pc?.id) continue;
       PUB.add(pubKey(s.id, pc.id));
-      const SAFE = ['number', 'player', 'team', 'subset', 'rookie', 'year', 'product', 'image', 'images', 'ref', 'notes', 'players'];
+      const SAFE = ['number', 'player', 'team', 'subset', 'rookie', 'year', 'product', 'image', 'images', 'ref', 'notes', 'players', 'q'];
       let c = s.cards.find(x => x.id === pc.id);
+      if (it.once) { // added one time only, so a later edit or delete on the phone sticks
+        prefs.extraOnce ??= []; const k = pubKey(s.id, pc.id);
+        if (prefs.extraOnce.includes(k)) continue;
+        prefs.extraOnce.push(k); savePrefs();
+        if (c) continue; // the user already added this same card themselves
+      }
       if (!c) { c = { id: pc.id, team: s.team || '', subset: s.baseName, parallels: s.chase ? [] : undefined }; if (c.parallels === undefined) delete c.parallels; s.cards.push(c); }
       for (const k of SAFE) if (pc[k] !== undefined && pc[k] !== '') c[k] = pc[k];
       if (Array.isArray(pc.parallels) && !s.chase) c.parallels = pc.parallels;
@@ -466,7 +473,7 @@ function render() {
   let parent = null;
   if (parts[0] === 'set' && getSet(parts[1])) {
     const set = getSet(parts[1]);
-    if (parts[2] === 'cards') { parent = `#/set/${set.id}`; renderGrid(set); }
+    if (parts[2] === 'cards') { parent = set.id === HARPER_LIST ? '#/' : `#/set/${set.id}`; renderGrid(set); }
     else if (parts[2] === 'card' && set.cards.find(c => c.id === parts[3])) { const c = set.cards.find(c => c.id === parts[3]); parent = set.hidden ? `#/parallels/${folderOf(set, c)}` : `#/set/${set.id}/cards`; renderDetail(set, c); }
     else { parent = '#/'; renderOverview(set); }
   } else if (parts[0] === 'deals') { parent = '#/'; renderDeals(); }
@@ -539,11 +546,11 @@ function chaseHtml(s) {
   const cs = chaseStats(s);
   const pc = [...s.cards].reverse().find(c => thumbPk(s, c) || c.image);
   return `<div class="card chase">
-    <div class="set-item" data-go="#/set/${esc(s.id)}">
+    <div class="set-item" data-go="#/set/${esc(s.id)}${s.id === HARPER_LIST && s.cards.length ? '/cards' : ''}">
       <div class="thumb" style="width:64px;flex:none">${pc ? imgTag(s, pc, null, { pk: thumbPk(s, pc), alt: s.chasePlayer }) : `<div class="chase-ph">${s.sport === 'Baseball' ? '⚾' : '🏀'}</div>`}</div>
       <div class="grow"><div class="small muted">${esc(s.sport)}${s.team ? ' · ' + esc(s.team) : ''}</div>
         <div class="ellipsis"><b>${esc(s.name)}</b></div>
-        <div class="small muted">${cs.cards} card${cs.cards === 1 ? '' : 's'} owned${s.cards.length > cs.cards ? ` · ${s.cards.length} listed` : ''}</div>
+        <div class="small muted">${cs.cards} card${cs.cards === 1 ? '' : 's'} owned${s.cards.length > cs.cards ? (s.id === HARPER_LIST ? ` · ${s.cards.length - cs.cards} missing` : ` · ${s.cards.length} listed`) : ''}</div>
         ${(() => { const vl = valueLine(valueOf([s])); return vl ? `<div class="small value">💲 ${vl}</div>` : ''; })()}</div>
       <span class="muted" style="font-size:22px">›</span></div>
     <button class="btn primary block big-add" data-chase-add="${esc(s.id)}">＋ Add a card</button></div>`;
@@ -753,7 +760,7 @@ function drawGrid(set) {
     if (f.rc && !c.rookie) return false;
     if (f.feat && !c.featured) return false;
     if (f.nohits && isHit(c)) return false;
-    if (q && !`${c.number} #${c.number} ${c.player} ${c.team} ${c.subset}`.toLowerCase().includes(q)) return false;
+    if (q && !`${c.number} #${c.number} ${c.player} ${c.team} ${c.subset} ${c.year || ''} ${c.product || ''}`.toLowerCase().includes(q)) return false;
     const vers = versionsFor(set, c);
     if (parV && !vers.some(v => v.id === parV.id)) return false;
     const has = parV ? !!own(set.id, c.id, parV.id) : vers.some(v => own(set.id, c.id, v.id));
@@ -767,7 +774,7 @@ function drawGrid(set) {
   const allSingle = !parV && cards.length > 0 && cards.every(c => versionsFor(set, c).length === 1);
   const tapHint = tapOwnOn() && cards.some(c => tapVer(set, c, parV, allSingle));
   $('#gridArea').innerHTML = `<div class="small muted" style="margin:2px 2px 10px">${cards.length} cards${parV ? ` · ${esc(parV.name)} ${fmtRun(parV.printRun)}` : ''} · ${owned} owned</div>${tapHint ? '<div class="small tap-hint">👆 Tap a card to mark it owned · <b>i</b> button or press &amp; hold opens the card</div>' : ''}` +
-    (cards.length ? `<div class="grid">${cards.slice(0, gridLims[set.id] || GRID_PAGE).map(c => {
+    (cards.length ? `<div class="grid${set.id === HARPER_LIST ? ' harper-grid' : ''}">${cards.slice(0, gridLims[set.id] || GRID_PAGE).map(c => {
       const vers = versionsFor(set, c);
       const n = vers.filter(v => own(set.id, c.id, v.id)).length;
       const has = parV ? !!own(set.id, c.id, parV.id) : n > 0;
@@ -776,14 +783,14 @@ function drawGrid(set) {
       const open = `#/set/${esc(set.id)}/card/${esc(c.id)}`;
       return `${tv ? `<div class="tile tappable ${has ? '' : 'missing'}" role="button" tabindex="0" data-tap="${esc(tv.id)}" data-cid="${esc(c.id)}" aria-pressed="${has}" aria-label="${esc(c.player || c.number)} — ${has ? 'owned, tap to unmark' : 'not owned, tap to mark owned'}">` : `<button class="tile ${has ? '' : 'missing'}" data-cid="${esc(c.id)}" data-go="${open}">`}
         <div class="thumb">${imgTag(set, c, parV, { pk, alt: c.player })}
-          ${tv ? (has ? '<span class="own">✓</span>' : '') : parV ? (has ? '<span class="own">✓</span>' : '') : (n ? `<span class="own">${n}/${vers.length}</span>` : '')}
+          ${tv ? (has ? '<span class="own">✓</span>' : '') : parV ? (has ? '<span class="own">✓</span>' : '') : (n ? `<span class="own">${n}/${vers.length}</span>` : '')}${set.id === HARPER_LIST && !has ? '<span class="want">Missing</span>' : ''}
           ${tv ? `<button class="tile-info" data-go="${open}" aria-label="Open card details" title="Open card details">i</button>` : ''}
           ${(() => { const sv = (parV ? [parV] : vers).filter(v => v.printRun && own(set.id, c.id, v.id)?.serial); if (!sv.length) return ''; const o = own(set.id, c.id, sv[0].id); const jm = jerseyMatch(c, o);
             return `<span class="tile-serial${jm ? ' jersey' : ''}">#${esc(o.serial)}${jm ? ' 🎽' : ''}${sv.length > 1 ? ` +${sv.length - 1}` : ''}</span>`; })()}
           ${!parV && vers.length > 1 ? `<div class="dots">${vers.filter(v => own(set.id, c.id, v.id)).slice(0, 12).map(v => `<i style="background:${esc(v.color || '#fff')}"></i>`).join('')}</div>` : ''}
         </div>
         ${(() => { const tp = tilePrice(set, c, parV); return tp == null ? '' : `<span class="tile-price">${typeof tp === 'object' ? 'from ' + money(tp.from) : money(tp)}</span>`; })()}
-        <div class="cap"><b class="ellipsis">${c.featured ? '★ ' : ''}${esc(c.player || '—')}</b><span class="muted ellipsis" style="display:block">${c.year || c.product ? esc(cardLine(set, c)) + ' · ' : ''}#${esc(c.number)}${c.subset !== set.baseName ? ' · ' + esc(c.subset) : ''}${c.rookie ? ' · RC' : ''}</span></div>
+        ${set.id === HARPER_LIST ? `<div class="cap"><b class="ellipsis">${esc(c.subset !== set.baseName ? c.subset : c.player || '—')}</b><span class="muted ellipsis" style="display:block">${esc(cardLine(set, c))}${c.number ? ' · #' + esc(c.number) : ''}${c.rookie ? ' · RC' : ''}</span></div>` : `<div class="cap"><b class="ellipsis">${c.featured ? '★ ' : ''}${esc(c.player || '—')}</b><span class="muted ellipsis" style="display:block">${c.year || c.product ? esc(cardLine(set, c)) + ' · ' : ''}#${esc(c.number)}${c.subset !== set.baseName ? ' · ' + esc(c.subset) : ''}${c.rookie ? ' · RC' : ''}</span></div>`}
       ${tv ? '</div>' : '</button>'}`; }).join('')}</div>${cards.length > (gridLims[set.id] || GRID_PAGE) ? `<button class="btn" id="moreTiles" style="width:100%;margin:12px 0">Show more · ${cards.length - (gridLims[set.id] || GRID_PAGE)} more cards</button>` : ''}` : `<div class="empty">No cards match.</div>`);
   hydratePhotos($('#gridArea'));
   const more = $('#moreTiles');
@@ -835,7 +842,7 @@ function renderDetail(set, card) {
   if (detailState.vs !== 'default') { const dir = detailState.vs === 'price-asc' ? 1 : -1; shown.sort((a, b) => { const pa = sortPrice(set, card, a.id), pb = sortPrice(set, card, b.id); return pa == null ? (pb == null ? 0 : 1) : pb == null ? -1 : (pa - pb) * dir; }); }
   view.innerHTML = `
     <div class="card">
-      <div class="detail-hero">
+      <div class="detail-hero${set.id === HARPER_LIST ? ' harper-hero' : ''}">
         <div style="width:44%;max-width:240px;flex:none">
           <div class="thumb" style="width:100%">${hero}</div>
           <div class="small muted" style="margin-top:6px;text-align:center">${esc(heroLabel)}</div>
@@ -862,7 +869,7 @@ function renderDetail(set, card) {
     <div class="section-title row"><span class="grow">${set.chase ? 'My copy' : set.grade ? `My copy · ${esc(set.grade)}` : 'Versions &amp; parallels'}</span></div>
     <div class="chips" style="margin-bottom:8px;${set.chase || set.grade ? 'display:none' : ''}">${['all', 'owned', 'missing'].map(x => `<button class="chip ${vf === x ? 'on' : ''}" data-vf="${x}">${x === 'all' ? `All ${vers.length}` : x === 'owned' ? `Owned ${n}` : `Missing ${vers.length - n}`}</button>`).join('')}
       <select class="chip ${detailState.vs !== 'default' ? 'on' : ''}" id="vSort" aria-label="Sort versions"><option value="default">Checklist order</option><option value="price-desc" ${detailState.vs === 'price-desc' ? 'selected' : ''}>Price: high → low</option><option value="price-asc" ${detailState.vs === 'price-asc' ? 'selected' : ''}>Price: low → high</option></select></div>
-    ${PRICES?.lScanned && !wnScanned(set.id, card.id) ? `<p class="small muted" style="margin:-2px 4px 8px">🔎 Whatnot listings aren't scanned weekly for this card (only featured chases, Phillies cards and cards you own) — use the Whatnot / eBay buttons to check.</p>` : ''}
+    ${PRICES?.lScanned && !wnScanned(set.id, card.id) && !(set.id === HARPER_LIST && card.q) ? `<p class="small muted" style="margin:-2px 4px 8px">🔎 Whatnot listings aren't scanned weekly for this card (only featured chases, Phillies cards and cards you own) — use the Whatnot / eBay buttons to check.</p>` : ''}
     ${PRICES?.updated ? `<p class="small muted" style="margin:-2px 4px 8px">${set.grade ? `${esc(set.grade)} = graded ${esc(set.grade)} sold price` : 'Raw = ungraded sold price'} from <a href="https://www.sportscardspro.com" target="_blank" rel="noopener">SportsCardsPro</a>, as of ${esc(PRICES.updated)}.${PRICES.l ? ` “Listed” = cheapest Buy-It-Now in a weekly snapshot (${esc(shortDay(PRICES.listedAt || PRICES.updated))})${set.grade ? `, ${esc(set.grade)} slabs only` : ''}, shown as the total incl. shipping (your default ${money(dealShip())} when the listing doesn't show it — “est.”) — may be gone or changed.` : ''}</p>` : ''}
     <div class="card">${shown.length ? shown.map(v => {
       const o = own(set.id, card.id, v.id); const k = pkey(set.id, card.id, v.id); const hasPhoto = photoKeys.has(k);
@@ -1144,6 +1151,7 @@ const CHASES = [
 // Bryce Harper section on the home screen: the 2012–2026 PSA 10 flagship chase (moved out of Featured chases; same set id,
 // so ownership, photos and prices are unchanged) followed by the own-as-you-go Harper list.
 const HARPER_PSA10 = 'harper-psa10-flagship';
+const HARPER_LIST = 'chase-bryce-harper';
 const HARPER_SECTION = [HARPER_PSA10, 'chase-bryce-harper'];
 const inHarperSection = s => HARPER_SECTION.includes(s.id);
 // Adds missing chase sets once. Never touches existing sets, ownership or photos; a chase set the user deleted is not re-added.

@@ -158,3 +158,11 @@ details a{color:var(--accent)}
 .toast .toast-msg{flex:1;min-width:0}
 .toast-btn{border:0;background:transparent;color:inherit;font-weight:800;text-decoration:underline;padding:6px 4px;min-height:36px;cursor:pointer}
 .toast[hidden]{display:none}
+
+/* Bryce Harper chase list: keep missing cards in color so they're easy to spot */
+.harper-grid .tile.missing .thumb img{filter:none}
+.harper-grid .thumb img{object-fit:contain}
+.tile .want{position:absolute;bottom:8px;left:6px;padding:2px 8px;border-radius:10px;background:rgba(0,0,0,.7);color:#fff;font-size:11px;font-weight:700}
+.grid.harper-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.harper-grid .cap .ellipsis{white-space:normal;overflow:visible;text-overflow:clip}
+.harper-hero .thumb img{object-fit:contain}

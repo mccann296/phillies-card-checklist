@@ -18,6 +18,137 @@
     "image": "img/chase/vj-253.jpg",
     "ref": "https://www.sportscardspro.com/game/basketball-cards-2025-topps-chrome/vj-edgecombe-253"
    }
+  },
+  {
+   "set": "chase-bryce-harper",
+   "sport": "Baseball",
+   "once": true,
+   "card": {
+    "id": "2023-topps-cosmic-chrome-stars-in-the-night-stn-4",
+    "number": "STN-4",
+    "player": "Bryce Harper",
+    "team": "Philadelphia Phillies",
+    "subset": "Stars in the Night",
+    "rookie": false,
+    "year": "2023",
+    "product": "Topps Cosmic Chrome",
+    "image": "img/chase/harper-2023-cosmic-stn4.jpg",
+    "scpPath": "baseball-cards-2023-topps-cosmic-chrome-stars-in-the-night/bryce-harper-stn-4",
+    "ref": "https://www.sportscardspro.com/game/baseball-cards-2023-topps-cosmic-chrome-stars-in-the-night/bryce-harper-stn-4",
+    "q": "2023 Topps Cosmic Chrome Stars in the Night Bryce Harper",
+    "wn": {
+     "need": "stars night",
+     "allow": "cosmic chrome refractor",
+     "q": [
+      "2023 Cosmic Chrome Stars in the Night Harper",
+      "2023 Stars in the Night Bryce Harper"
+     ]
+    }
+   }
+  },
+  {
+   "set": "chase-bryce-harper",
+   "sport": "Baseball",
+   "once": true,
+   "card": {
+    "id": "2026-topps-series-1-cool-crushers-golden-mirror-ssp-197",
+    "number": "197",
+    "player": "Cool Crushers (Bryce Harper / Kyle Schwarber)",
+    "team": "Philadelphia Phillies",
+    "subset": "Cool Crushers Golden Mirror SSP",
+    "rookie": false,
+    "year": "2026",
+    "product": "Topps Series 1",
+    "image": "img/chase/harper-2026-s1-197-golden-mirror.jpg",
+    "scpPath": "baseball-cards-2026-topps/cool-crushers-golden-mirror-variation-197",
+    "ref": "https://www.sportscardspro.com/game/baseball-cards-2026-topps/cool-crushers-golden-mirror-variation-197",
+    "q": "2026 Topps Cool Crushers Golden Mirror 197",
+    "wn": {
+     "need": "golden mirror",
+     "allow": "golden mirror variation ssp image",
+     "q": [
+      "2026 Topps Cool Crushers Golden Mirror",
+      "2026 Topps 197 Golden Mirror"
+     ]
+    }
+   }
+  },
+  {
+   "set": "chase-bryce-harper",
+   "sport": "Baseball",
+   "once": true,
+   "card": {
+    "id": "2026-topps-chrome-helix-ssp-hx-7",
+    "number": "HX-7",
+    "player": "Bryce Harper",
+    "team": "Philadelphia Phillies",
+    "subset": "Helix SSP",
+    "rookie": false,
+    "year": "2026",
+    "product": "Topps Chrome",
+    "image": "img/chase/harper-2026-chrome-hx7.jpg",
+    "scpPath": "baseball-cards-2026-topps-chrome-helix/bryce-harper-hx-7",
+    "ref": "https://www.sportscardspro.com/game/baseball-cards-2026-topps-chrome-helix/bryce-harper-hx-7",
+    "q": "2026 Topps Chrome Helix Bryce Harper HX-7",
+    "wn": {
+     "need": "helix",
+     "allow": "ssp refractor",
+     "q": [
+      "2026 Topps Chrome Helix Harper"
+     ]
+    }
+   }
+  },
+  {
+   "set": "chase-bryce-harper",
+   "sport": "Baseball",
+   "once": true,
+   "card": {
+    "id": "2021-panini-select-color-wheel-cw-5",
+    "number": "CW-5",
+    "player": "Bryce Harper",
+    "team": "Philadelphia Phillies",
+    "subset": "Color Wheel",
+    "rookie": false,
+    "year": "2021",
+    "product": "Panini Select",
+    "image": "img/chase/harper-2021-select-cw5.jpg",
+    "q": "2021 Panini Select Color Wheel Bryce Harper",
+    "wn": {
+     "product": "select",
+     "need": "color wheel",
+     "allow": "ssp",
+     "q": [
+      "2021 Select Color Wheel Harper",
+      "2021 Panini Select Bryce Harper Color Wheel"
+     ]
+    }
+   }
+  },
+  {
+   "set": "chase-bryce-harper",
+   "sport": "Baseball",
+   "once": true,
+   "card": {
+    "id": "2024-topps-now-224",
+    "number": "224",
+    "player": "Shane Gillis / Bryce Harper",
+    "team": "Philadelphia Phillies",
+    "subset": "Base",
+    "rookie": false,
+    "year": "2024",
+    "product": "Topps Now",
+    "image": "img/chase/harper-2024-topps-now-224.jpg",
+    "scpPath": "baseball-cards-2024-topps-now/shane-gillis-224",
+    "ref": "https://www.sportscardspro.com/game/baseball-cards-2024-topps-now/shane-gillis-224",
+    "q": "2024 Topps Now Shane Gillis 224",
+    "wn": {
+     "product": "topps now",
+     "q": [
+      "2024 Topps Now Shane Gillis"
+     ]
+    }
+   }
   }
  ]
 }
